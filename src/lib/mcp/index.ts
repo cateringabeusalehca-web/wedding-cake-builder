@@ -14,6 +14,7 @@ export default defineMcp({
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",
+    requireOAuthClientClaim: true,
   }),
   tools: [listCakeOrders, getCakeOrder, updateCakeOrderStatus],
 });

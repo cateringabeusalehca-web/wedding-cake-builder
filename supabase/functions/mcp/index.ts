@@ -3,11 +3,11 @@
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
 // src/lib/mcp/index.ts
-import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.26.1";
+import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.26.3";
 
 // src/lib/mcp/tools/list-cake-orders.ts
-import { defineTool } from "npm:@lovable.dev/mcp-js@0.26.1";
-import { z } from "npm:zod@^3.25.76";
+import { defineTool } from "npm:@lovable.dev/mcp-js@0.26.3";
+import { z as z2 } from "npm:zod@^3.25.76";
 
 // src/lib/mcp/supabase.ts
 import { createClient } from "npm:@supabase/supabase-js@^2.91.1";
@@ -58,14 +58,18 @@ function supabaseForUser(ctx) {
   });
 }
 
+// src/lib/cake-order-status.ts
+import { z } from "npm:zod@^3.25.76";
+var cakeOrderStatusSchema = z.enum(["pending", "reviewed", "confirmed", "completed", "cancelled"]);
+
 // src/lib/mcp/tools/list-cake-orders.ts
 var list_cake_orders_default = defineTool({
   name: "list_cake_orders",
   title: "List cake orders",
   description: "List wedding cake quote requests (leads) captured by the builder, newest first. Optionally filter by status.",
   inputSchema: {
-    status: z.string().optional().describe("Optional status filter, e.g. pending, contacted, confirmed."),
-    limit: z.number().int().optional().describe("Max rows to return (default 20, max 100).")
+    status: cakeOrderStatusSchema.optional().describe("Optional status filter matching the Admin dashboard."),
+    limit: z2.number().int().min(1).max(100).optional().describe("Max rows to return (default 20, max 100).")
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ status, limit }, ctx) => {
@@ -88,13 +92,13 @@ var list_cake_orders_default = defineTool({
 });
 
 // src/lib/mcp/tools/get-cake-order.ts
-import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.26.1";
-import { z as z2 } from "npm:zod@^3.25.76";
+import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.26.3";
+import { z as z3 } from "npm:zod@^3.25.76";
 var get_cake_order_default = defineTool2({
   name: "get_cake_order",
   title: "Get cake order",
   description: "Get the full detail of one cake quote request, including the complete cake design configuration and reference images.",
-  inputSchema: { id: z2.string().describe("The cake order id (uuid).") },
+  inputSchema: { id: z3.string().uuid().describe("The cake order id (uuid).") },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ id }, ctx) => {
     if (!ctx.isAuthenticated()) {
@@ -112,15 +116,15 @@ var get_cake_order_default = defineTool2({
 });
 
 // src/lib/mcp/tools/update-cake-order-status.ts
-import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.26.1";
-import { z as z3 } from "npm:zod@^3.25.76";
+import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.26.3";
+import { z as z4 } from "npm:zod@^3.25.76";
 var update_cake_order_status_default = defineTool3({
   name: "update_cake_order_status",
   title: "Update cake order status",
-  description: "Update the pipeline status of a cake quote request (for example pending, contacted, consultation_booked, confirmed, closed).",
+  description: "Update a cake quote request to pending, reviewed, confirmed, completed, or cancelled, subject to the signed-in administrator's permissions.",
   inputSchema: {
-    id: z3.string().describe("The cake order id (uuid)."),
-    status: z3.string().describe("The new status value.")
+    id: z4.string().uuid().describe("The cake order id (uuid)."),
+    status: cakeOrderStatusSchema.describe("The new status value from the Admin dashboard.")
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   handler: async ({ id, status }, ctx) => {
@@ -149,11 +153,12 @@ var mcp_default = defineMcp({
   instructions: "Tools for the Wedding Cake Builder lead-generation app. Use `list_cake_orders` to browse incoming wedding cake quote requests, `get_cake_order` for the full design blueprint of one request, and `update_cake_order_status` to move a lead through the pipeline. Data is scoped to the signed-in user's permissions.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
-    acceptedAudiences: "authenticated"
+    acceptedAudiences: "authenticated",
+    requireOAuthClientClaim: true
   }),
   tools: [list_cake_orders_default, get_cake_order_default, update_cake_order_status_default]
 });
 
 // lovable-mcp-supabase-entry.ts
-import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.26.1/stacks/supabase";
+import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.26.3/stacks/supabase";
 Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));

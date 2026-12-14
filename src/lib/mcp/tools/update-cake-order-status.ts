@@ -1,15 +1,16 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser } from "../supabase";
+import { cakeOrderStatusSchema } from "../../cake-order-status";
 
 export default defineTool({
   name: "update_cake_order_status",
   title: "Update cake order status",
   description:
-    "Update the pipeline status of a cake quote request (for example pending, contacted, consultation_booked, confirmed, closed).",
+    "Update a cake quote request to pending, reviewed, confirmed, completed, or cancelled, subject to the signed-in administrator's permissions.",
   inputSchema: {
-    id: z.string().describe("The cake order id (uuid)."),
-    status: z.string().describe("The new status value."),
+    id: z.string().uuid().describe("The cake order id (uuid)."),
+    status: cakeOrderStatusSchema.describe("The new status value from the Admin dashboard."),
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   handler: async ({ id, status }, ctx) => {

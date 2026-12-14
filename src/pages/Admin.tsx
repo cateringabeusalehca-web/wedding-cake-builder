@@ -53,6 +53,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { format } from "date-fns";
 import type { User } from "@supabase/supabase-js";
+import { useWebMCP } from "use-webmcp-tool";
+import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 
 interface CakeOrder {
   id: string;
@@ -228,6 +230,20 @@ export default function Admin() {
     await supabase.auth.signOut();
     navigate("/auth");
   };
+
+  useWebMCP({
+    name: "read_visible_cake_orders",
+    description: "Read a compact summary of the cake requests currently displayed in the administrator dashboard.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    enabled: isAdmin && user !== null,
+    execute: () => runWebMCPTool("read_visible_cake_orders", () => {
+      if (!isAdmin || !user) throw new Error("Administrator access is required.");
+      if (isLoading) return "Cake requests are loading.";
+      if (!orders.length) return "No cake requests are displayed.";
+      return orders.map(order => `${order.id}: ${order.customer_name}; ${order.status}; ${order.guest_count} guests; estimate ${order.estimated_price ?? "not available"}`).join("\n");
+    }),
+  });
 
   if (isLoading) {
     return (

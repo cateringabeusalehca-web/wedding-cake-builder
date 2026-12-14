@@ -7,7 +7,7 @@ export default defineTool({
   title: "Get cake order",
   description:
     "Get the full detail of one cake quote request, including the complete cake design configuration and reference images.",
-  inputSchema: { id: z.string().describe("The cake order id (uuid).") },
+  inputSchema: { id: z.string().uuid().describe("The cake order id (uuid).") },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ id }, ctx) => {
     if (!ctx.isAuthenticated()) {

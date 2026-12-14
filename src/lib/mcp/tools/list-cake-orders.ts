@@ -1,6 +1,7 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser } from "../supabase";
+import { cakeOrderStatusSchema } from "../../cake-order-status";
 
 export default defineTool({
   name: "list_cake_orders",
@@ -8,11 +9,10 @@ export default defineTool({
   description:
     "List wedding cake quote requests (leads) captured by the builder, newest first. Optionally filter by status.",
   inputSchema: {
-    status: z
-      .string()
+    status: cakeOrderStatusSchema
       .optional()
-      .describe("Optional status filter, e.g. pending, contacted, confirmed."),
-    limit: z.number().int().optional().describe("Max rows to return (default 20, max 100)."),
+      .describe("Optional status filter matching the Admin dashboard."),
+    limit: z.number().int().min(1).max(100).optional().describe("Max rows to return (default 20, max 100)."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ status, limit }, ctx) => {

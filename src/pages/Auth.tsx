@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, LogIn, UserPlus, ArrowLeft } from "lucide-react";
 import { z } from "zod";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 const authSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -25,10 +26,7 @@ export default function Auth() {
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
 
-  // Only same-origin relative paths are allowed as a post-login redirect.
-  const rawNext = searchParams.get("next") ?? "";
-  const nextPath =
-    rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/admin";
+  const nextPath = oauthReturnPath(searchParams.get("next") ?? "/admin");
 
   useEffect(() => {
     // Check if already logged in
